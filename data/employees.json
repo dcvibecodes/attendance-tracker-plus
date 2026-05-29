@@ -1,0 +1,46 @@
+[
+  {
+    "id": "EMP001",
+    "employeeId": "EMP001",
+    "name": "Priya Sharma",
+    "manager": "Amit Verma",
+    "designation": "Software Engineer",
+    "city": "Mumbai",
+    "doj": "2023-03-15",
+    "networkId": "sharmapr",
+    "status": "Production"
+  },
+  {
+    "id": "EMP002",
+    "employeeId": "EMP002",
+    "name": "Rahul Patel",
+    "manager": "Amit Verma",
+    "designation": "Senior Analyst",
+    "city": "Bangalore",
+    "doj": "2022-07-01",
+    "networkId": "patelrah",
+    "status": "Production"
+  },
+  {
+    "id": "EMP003",
+    "employeeId": "EMP003",
+    "name": "Sneha Reddy",
+    "manager": "Deepa Menon",
+    "designation": "Business Analyst",
+    "city": "Hyderabad",
+    "doj": "2024-01-10",
+    "networkId": "reddysne",
+    "status": "Production"
+  },
+  {
+    "id": "EMP004",
+    "employeeId": "EMP004",
+    "name": "Vikram Singh",
+    "manager": "Deepa Menon",
+    "designation": "QA Engineer",
+    "city": "Delhi",
+    "doj": "2023-09-18",
+    "networkId": "singhvik",
+    "status": "Production"
+  }
+]

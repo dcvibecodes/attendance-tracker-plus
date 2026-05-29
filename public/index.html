@@ -1,0 +1,1723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Attendance Tracker+</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f7fa; color: #333; }
+    
+    .header { background: #2c3e50; color: white; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; }
+    .header h1 { font-size: 1.4rem; font-weight: 600; }
+    
+    .tabs { display: flex; background: #34495e; padding: 0 24px; }
+    .tab { padding: 12px 24px; color: #bdc3c7; cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.2s; font-size: 0.9rem; }
+    .tab:hover { color: white; background: rgba(255,255,255,0.05); }
+    .tab.active { color: white; border-bottom-color: #3498db; }
+    
+    .content { margin: 0 auto; padding: 24px; }
+    .section { display: none; }
+    .section.active { display: block; }
+    
+    .card { background: white; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); padding: 20px; margin-bottom: 20px; }
+    .card h2 { font-size: 1.1rem; margin-bottom: 16px; color: #2c3e50; }
+    
+    .toolbar { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+    .toolbar label { font-size: 0.85rem; color: #666; }
+    
+    input, select { padding: 8px 12px; border: 1px solid #ddd; border-radius: 4px; font-size: 0.9rem; outline: none; transition: border-color 0.2s; }
+    input:focus, select:focus { border-color: #3498db; }
+    
+    button { padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; font-size: 0.85rem; transition: all 0.2s; }
+    .btn-primary { background: #3498db; color: white; }
+    .btn-primary:hover { background: #2980b9; }
+    .btn-danger { background: #e74c3c; color: white; }
+    .btn-danger:hover { background: #c0392b; }
+    .btn-secondary { background: #95a5a6; color: white; }
+    .btn-secondary:hover { background: #7f8c8d; }
+    .btn-success { background: #27ae60; color: white; }
+    .btn-success:hover { background: #219a52; }
+    .btn-sm { padding: 4px 10px; font-size: 0.8rem; }
+    
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #eee; }
+    th { background: #f8f9fa; font-weight: 600; color: #555; position: sticky; top: 0; z-index: 1; }
+    tr:hover { background: #f8f9fa; }
+    
+    /* Attendance Grid */
+    .grid-wrapper { overflow-x: auto; }
+    .grid-wrapper table { font-size: 0.78rem; }
+    .grid-wrapper th, .grid-wrapper td { padding: 4px 2px; text-align: center; min-width: 44px; white-space: nowrap; }
+    .grid-wrapper .sticky-col { text-align: left; min-width: 80px; position: sticky; background: white; z-index: 2; }
+    .grid-wrapper th.sticky-col { z-index: 3; background: #f8f9fa; }
+    .grid-wrapper .col-empid { left: 30px; min-width: 70px; }
+    .grid-wrapper .col-name { left: 100px; min-width: 140px; }
+    .grid-wrapper .col-mgr { left: 240px; min-width: 150px; box-shadow: 2px 0 0 0 #eee; }
+    .sortable { cursor: pointer; user-select: none; }
+    .sortable:hover { background: #e8ecef; }
+    
+    .cell-input { width: 42px; padding: 2px 4px; font-size: 0.75rem; text-align: center; border: 1px solid #e0e0e0; border-radius: 3px; cursor: pointer; }
+    .cell-input:focus { border-color: #3498db; box-shadow: 0 0 0 2px rgba(52,152,219,0.2); }
+    
+    .autocomplete-wrapper { position: relative; display: inline-block; }
+    .autocomplete-list { position: absolute; top: 100%; left: 0; background: white; border: 1px solid #ddd; border-radius: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; max-height: 150px; overflow-y: auto; min-width: 100px; }
+    .autocomplete-list div { padding: 6px 10px; cursor: pointer; font-size: 0.8rem; }
+    .autocomplete-list div:hover, .autocomplete-list div.highlighted { background: #3498db; color: white; }
+    
+    /* Weekend columns */
+    .weekend { background: #fef9e7 !important; }
+    
+    /* Resigned/grayed out cells */
+    .cell-disabled { background: #e9ecef !important; color: #adb5bd !important; pointer-events: none; border-color: #dee2e6 !important; }
+    .resigned-row { opacity: 0.7; }
+    .info-tooltip { display: inline-block; width: 16px; height: 16px; background: #3498db; color: white; border-radius: 50%; text-align: center; font-size: 0.7rem; line-height: 16px; cursor: help; margin-left: 4px; }
+    
+    /* Modal */
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+    .modal-overlay.active { display: flex; }
+    .modal { background: white; border-radius: 8px; padding: 24px; width: 500px; max-width: 90vw; max-height: 80vh; overflow-y: auto; }
+    .modal h3 { margin-bottom: 16px; }
+    .modal .form-group { margin-bottom: 12px; }
+    .modal .form-group label { display: block; font-size: 0.85rem; color: #555; margin-bottom: 4px; }
+    .modal .form-group input, .modal .form-group select { width: 100%; }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+    
+    /* Reports */
+    .report-summary { margin-top: 12px; }
+    
+    /* Settings */
+    .code-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .code-chip { display: flex; align-items: center; gap: 6px; background: #ecf0f1; padding: 6px 12px; border-radius: 16px; font-size: 0.85rem; }
+    .code-chip .chip-label { font-weight: 500; }
+    .code-chip .chip-input { width: 120px; padding: 2px 6px; font-size: 0.8rem; border: 1px solid #3498db; border-radius: 3px; outline: none; }
+    .code-chip .chip-input.wide { width: 180px; }
+    .code-chip .chip-action { cursor: pointer; font-size: 0.8rem; }
+    .code-chip .chip-edit { color: #3498db; }
+    .code-chip .chip-save { color: #27ae60; }
+    .code-chip .chip-cancel { color: #95a5a6; font-size: 0.75rem; text-decoration: underline; }
+    .code-chip .chip-delete { color: #e74c3c; }
+    
+    .custom-col-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+    .custom-col-row input { flex: 1; }
+    
+    .msg { padding: 8px 12px; border-radius: 4px; margin-bottom: 12px; font-size: 0.85rem; }
+    .msg-success { background: #d4edda; color: #155724; }
+    .msg-error { background: #f8d7da; color: #721c24; }
+    
+    /* Manager Alerts */
+    .bell-wrapper { position: relative; display: inline-block; cursor: pointer; margin-left: 16px; }
+    .bell-icon { font-size: 1.3rem; }
+    .bell-badge { position: absolute; top: -4px; right: -6px; background: #e74c3c; color: white; font-size: 0.6rem; font-weight: 700; border-radius: 50%; width: 16px; height: 16px; display: flex; align-items: center; justify-content: center; }
+    .alert-card { background: #fff3cd; border-left: 4px solid #ffc107; padding: 12px 16px; border-radius: 4px; margin-bottom: 10px; font-size: 0.85rem; }
+    .alert-card strong { color: #856404; }
+    .cell-missing { background: #fff3cd !important; border-color: #ffc107 !important; }
+    .col-today { background: #e8f4fd !important; border-left: 2px solid #3498db; border-right: 2px solid #3498db; }
+    .col-today-header { background: #3498db !important; color: white !important; border-left: 2px solid #3498db; border-right: 2px solid #3498db; }
+
+    /* Grid scroll arrows */
+    .grid-scroll-container { position: relative; }
+    .grid-scroll-arrow { position: fixed; top: 50%; transform: translateY(-50%); z-index: 1000; width: 36px; height: 36px; border-radius: 50%; background: rgba(52,152,219,0.9); color: white; border: none; font-size: 1.1rem; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.2); opacity: 0.7; transition: opacity 0.2s; }
+    .grid-scroll-arrow:hover { opacity: 1; }
+    .grid-scroll-left { left: 4px; }
+    .grid-scroll-right { right: 4px; }
+    
+    @media (max-width: 768px) {
+      .tabs { overflow-x: auto; }
+      .tab { padding: 10px 16px; font-size: 0.8rem; }
+      .content { padding: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div><h1 style="margin-bottom:2px;">Attendance Tracker+</h1><p style="font-size:0.7rem;font-weight:300;opacity:0.8;margin:0;">Manage teams. Track attendance. Monitor attrition.</p></div>
+    <div style="display:flex;align-items:center;">
+      <span id="currentMonth" style="font-size:0.85rem; opacity:0.8;"></span>
+      <div class="bell-wrapper" onclick="showAlerts()" title="Manager Alerts">
+        <span class="bell-icon">🔔</span>
+        <span class="bell-badge" id="alertBadge" style="display:none;">0</span>
+      </div>
+    </div>
+  </div>
+  
+  <div class="tabs">
+    <div class="tab active" data-tab="attendance">Attendance Grid</div>
+    <div class="tab" data-tab="employees">Employees</div>
+    <div class="tab" data-tab="reports">Reports</div>
+    <div class="tab" data-tab="attrition">Attrition</div>
+    <div class="tab" data-tab="alerts">Manager Alerts</div>
+    <div class="tab" data-tab="settings">Settings</div>
+  </div>
+  
+  <div class="content">
+    <!-- ATTENDANCE GRID -->
+    <div class="section active" id="sec-attendance">
+      <div class="card">
+        <div class="toolbar">
+          <label>Month:</label>
+          <input type="month" id="gridMonth">
+          <button class="btn-primary" onclick="loadGrid()">Load</button>
+          <button class="btn-success" onclick="openBatchModal()">Batch Fill</button>
+          <input type="text" id="gridSearchName" placeholder="Search by employee" oninput="renderGrid();updateClearBtn('gridClearBtn','gridSearchName','gridSearchMgr')" style="margin-left:auto; width:200px;">
+          <input type="text" id="gridSearchMgr" placeholder="Search by manager" oninput="renderGrid();updateClearBtn('gridClearBtn','gridSearchName','gridSearchMgr')" style="width:200px;">
+          <button class="btn-primary" id="gridClearBtn" onclick="clearGridSearch()" style="display:none;">Clear</button>
+          <span style="font-size:0.8rem; color:#888;" id="gridStatus"></span>
+        </div>
+        <div class="grid-scroll-container">
+          <button class="grid-scroll-arrow grid-scroll-left" onmousedown="startGridScroll(-1)" onmouseup="stopGridScroll()" onmouseleave="stopGridScroll()" title="Scroll left">&#9664;</button>
+          <div class="grid-wrapper" id="gridContainer">
+            <p style="color:#888; padding:20px;">Select a month and click Load to view the attendance grid.</p>
+          </div>
+          <button class="grid-scroll-arrow grid-scroll-right" onmousedown="startGridScroll(1)" onmouseup="stopGridScroll()" onmouseleave="stopGridScroll()" title="Scroll right">&#9654;</button>
+        </div>
+      </div>
+    </div>
+    
+    <!-- EMPLOYEES -->
+    <div class="section" id="sec-employees">
+      <div class="card">
+        <div class="toolbar">
+          <h2 style="margin:0;">Employees</h2>
+          <button class="btn-primary" onclick="openEmployeeModal()">+ Add Employee</button>
+          <button class="btn-success" onclick="downloadExcel(document.querySelector('#employeeList table'), 'Employees')">⬇ Excel</button>
+          <input type="text" id="empSearchName" placeholder="Search by employee" oninput="renderEmployees();updateClearBtn('empClearBtn','empSearchName','empSearchMgr')" style="margin-left:auto; width:200px;">
+          <input type="text" id="empSearchMgr" placeholder="Search by manager" oninput="renderEmployees();updateClearBtn('empClearBtn','empSearchName','empSearchMgr')" style="width:200px;">
+          <button class="btn-primary" id="empClearBtn" onclick="clearEmpSearch()" style="display:none;">Clear</button>
+        </div>
+        <div class="toolbar" id="batchActions" style="display:none;">
+          <span id="selectedCount" style="font-size:0.85rem;color:#555;"></span>
+          <button class="btn-primary btn-sm" onclick="openBatchEditModal()">Edit Selected</button>
+          <button class="btn-danger btn-sm" onclick="batchDeleteEmployees()">Delete Selected</button>
+        </div>
+        <div id="employeeList"></div>
+      </div>
+    </div>
+    
+    <!-- REPORTS -->
+    <div class="section" id="sec-reports">
+      <div class="card">
+        <h2>Employee Report</h2>
+        <div class="toolbar">
+          <label>Employee:</label>
+          <select id="reportEmployee"><option value="">— Select —</option></select>
+          <label>Month:</label>
+          <input type="month" id="empReportMonth">
+          <button class="btn-primary" onclick="loadEmployeeReport()">Generate</button>
+          <button class="btn-success" onclick="downloadExcel(document.querySelector('#employeeReport table'), 'Employee_Report')" id="dlEmpReport" style="display:none;">⬇ Excel</button>
+          <button class="btn-danger" onclick="clearReport('employeeReport','dlEmpReport')" id="clrEmpReport" style="display:none;">Clear</button>
+        </div>
+        <div id="employeeReport"></div>
+      </div>
+      <div class="card">
+        <h2>Monthly Summary</h2>
+        <div class="toolbar">
+          <label>Month:</label>
+          <input type="month" id="reportMonth">
+          <label>Manager:</label>
+          <select id="reportMgrFilter"><option value="">All Managers</option></select>
+          <button class="btn-primary" onclick="loadMonthlyReport()">Generate</button>
+          <button class="btn-success" onclick="downloadExcel(document.querySelector('#monthlyReport table'), 'Monthly_Summary')" id="dlMonthly" style="display:none;">⬇ Excel</button>
+          <button class="btn-danger" onclick="clearReport('monthlyReport','dlMonthly')" id="clrMonthly" style="display:none;">Clear</button>
+        </div>
+        <div id="monthlyReport"></div>
+      </div>
+      <div class="card">
+        <h2>Absences Report</h2>
+        <div class="toolbar">
+          <label>Month:</label>
+          <input type="month" id="absenceMonth">
+          <label>Manager:</label>
+          <select id="absenceMgrFilter"><option value="">All Managers</option></select>
+          <button class="btn-primary" onclick="loadAbsenceReport()">Generate</button>
+          <button class="btn-success" onclick="downloadExcel(document.querySelector('#absenceReport table'), 'Absence_Report')" id="dlAbsence" style="display:none;">⬇ Excel</button>
+          <button class="btn-danger" onclick="clearReport('absenceReport','dlAbsence')" id="clrAbsence" style="display:none;">Clear</button>
+        </div>
+        <div id="absenceReport"></div>
+      </div>
+    </div>
+    
+    <!-- ATTRITION -->
+    <div class="section" id="sec-attrition">
+      <div class="card">
+        <div class="toolbar">
+          <h2 style="margin:0;">Attrition Summary</h2>
+          <label>Year:</label>
+          <select id="attritionYear"></select>
+          <button class="btn-primary" onclick="loadAttrition()">Load</button>
+          <button class="btn-success" onclick="downloadExcel(document.querySelector('#attritionSummary table'), 'Attrition_Summary')" id="dlAttrition" style="display:none;">⬇ Excel</button>
+        </div>
+        <div id="attritionKPIs" style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px;"></div>
+        <div id="attritionSummary"></div>
+      </div>
+      <div class="card">
+        <h2>Departed Employees</h2>
+        <div id="attritionDeparted"></div>
+        <button class="btn-success" onclick="downloadExcel(document.querySelector('#attritionDeparted table'), 'Departed_Employees')" id="dlDeparted" style="display:none;">⬇ Excel</button>
+      </div>
+    </div>
+    
+    <!-- MANAGER ALERTS -->
+    <div class="section" id="sec-alerts">
+      <div class="card">
+        <div class="toolbar">
+          <h2 style="margin:0;">🔔 Manager Alerts</h2>
+          <label>Month:</label>
+          <input type="month" id="alertMonth">
+          <button class="btn-primary" onclick="loadAlerts()">Check</button>
+        </div>
+        <p style="font-size:0.8rem; color:#888; margin-bottom:16px;">Attendance entries missing for active employees for past dates (excluding today). Managers are responsible for ensuring all attendance is recorded.</p>
+        <div id="alertsContainer"></div>
+      </div>
+    </div>
+    
+    <!-- SETTINGS -->
+    <div class="section" id="sec-settings">
+      <div class="card">
+        <h2>Attendance Codes</h2>
+        <p style="font-size:0.8rem; color:#888; margin-bottom:12px;">Manage attendance codes. Maximum 15 codes allowed.<br>Codes marked as <span style="color:#e74c3c;font-weight:500;">absence</span> will require a mandatory comment when applied in the attendance grid.</p>
+        <div id="codesList"></div>
+        <div class="toolbar" id="addCodeArea" style="margin-top:12px;">
+          <input type="text" id="newCodeCode" placeholder="Code (e.g. SL)" style="width:120px;">
+          <input type="text" id="newCodeLabel" placeholder="Label (e.g. Sick Leave)" style="width:240px;">
+          <button class="btn-success btn-sm" onclick="addCode()">Add Code</button>
+        </div>
+        <div id="settingsMsg"></div>
+      </div>
+      <div class="card">
+        <h2>Employee Statuses</h2>
+        <p style="font-size:0.8rem; color:#888; margin-bottom:12px;">Manage employee status options. Maximum 15 allowed. "Resigned" is permanent and cannot be removed as it is tied to attendance grid functionality.</p>
+        <div id="statusesList"></div>
+        <div class="toolbar" id="addStatusArea" style="margin-top:12px;">
+          <input type="text" id="newStatusValue" placeholder="Status name (e.g. Probation)" style="width:240px;">
+          <button class="btn-success btn-sm" onclick="addStatus()">Add Status</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Managers</h2>
+        <p style="font-size:0.8rem; color:#888; margin-bottom:12px;">Manage the list of reporting managers. Renaming a manager here will update all employee records assigned to them. Maximum 15 allowed.</p>
+        <div id="managersList"></div>
+        <div class="toolbar" id="addManagerArea" style="margin-top:12px;">
+          <input type="text" id="newManagerValue" placeholder="Manager full name" style="width:280px;">
+          <button class="btn-success btn-sm" onclick="addManager()">Add Manager</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Resignation Reasons</h2>
+        <p style="font-size:0.8rem; color:#888; margin-bottom:12px;">Manage the list of reasons available when marking an employee as resigned. Maximum 15 allowed.</p>
+        <div id="reasonsList"></div>
+        <div class="toolbar" id="addReasonArea" style="margin-top:12px;">
+          <input type="text" id="newReasonValue" placeholder="Reason (e.g. Relocation)" style="width:260px;">
+          <button class="btn-success btn-sm" onclick="addReason()">Add Reason</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Default Code for Inactive Periods</h2>
+        <p style="font-size:0.8rem; color:#888; margin-bottom:12px;">The code <strong>NA — Not Applicable</strong> is used for inactive periods — dates before an employee joins and dates after their resignation. This code is locked and cannot be removed.</p>
+      </div>
+
+    </div>
+  </div>
+  
+  <!-- Batch Fill Modal -->
+  <div class="modal-overlay" id="batchModal">
+    <div class="modal">
+      <h3>Batch Fill Attendance</h3>
+      <div id="batchEmployeeSection"></div>
+      <div class="form-group"><label>Code</label><select id="batchCode"></select></div>
+      <div style="display:flex;gap:12px;">
+        <div class="form-group" style="flex:1;"><label>From Date</label><select id="batchFromDay"></select></div>
+        <div class="form-group" style="flex:1;"><label>To Date</label><select id="batchToDay"></select></div>
+      </div>
+      <p style="font-size:0.8rem;color:#888;margin-top:8px;">Fills the selected code for the chosen date range. Inactive periods (before joining / after resignation) will be skipped.</p>
+      <div id="batchFillMsg"></div>
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="document.getElementById('batchModal').classList.remove('active')">Cancel</button>
+        <button class="btn-primary" onclick="applyBatchFill()">Apply</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Employee Modal -->
+  <div class="modal-overlay" id="empModal">
+    <div class="modal">
+      <h3 id="empModalTitle">Add Employee</h3>
+      <input type="hidden" id="empEditId">
+      <div class="form-group"><label>Employee ID *</label><input type="text" id="empFieldId"></div>
+      <div class="form-group"><label>Name *</label><input type="text" id="empFieldName"></div>
+      <div class="form-group"><label>Reporting Manager</label><select id="empFieldManager"><option value="">— Select —</option></select></div>
+      <div class="form-group"><label>Designation</label><input type="text" id="empFieldDesignation"></div>
+      <div class="form-group"><label>City / Location</label><input type="text" id="empFieldCity"></div>
+      <div class="form-group"><label>Date of Joining *</label><input type="date" id="empFieldDOJ"></div>
+      <div class="form-group"><label>Network ID</label><input type="text" id="empFieldNetworkId"></div>
+      <div class="form-group"><label>Status</label>
+        <select id="empFieldStatus"></select>
+      </div>
+      <div class="form-group" id="resignDateGroup" style="display:none;"><label>Resignation Date *</label><input type="date" id="empFieldResignDate"></div>
+      <div class="form-group" id="resignReasonGroup" style="display:none;"><label>Reason for Leaving</label><select id="empFieldResignReason"></select></div>
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="closeEmployeeModal()">Cancel</button>
+        <button class="btn-primary" onclick="saveEmployee()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Batch Edit Modal -->
+  <div class="modal-overlay" id="batchEditModal">
+    <div class="modal">
+      <h3>Edit Selected Employees</h3>
+      <p style="font-size:0.8rem;color:#888;margin-bottom:12px;">Only fill in the fields you want to change. Blank fields will not be modified.</p>
+      <div id="batchEditContent"></div>
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="document.getElementById('batchEditModal').classList.remove('active')">Cancel</button>
+        <button class="btn-primary" onclick="applyBatchEdit()">Apply Changes</button>
+      </div>
+    </div>
+  </div>
+
+
+<script>
+
+// ===== STATE =====
+let employees = [];
+let settings = { attendanceCodes: [], customColumns: [], employeeStatuses: [] };
+let attendanceData = {};
+let currentGridMonth = '';
+
+// ===== INIT =====
+document.addEventListener('DOMContentLoaded', async () => {
+  const now = new Date();
+  const ym = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+  document.getElementById('gridMonth').value = ym;
+  document.getElementById('reportMonth').value = ym;
+  document.getElementById('absenceMonth').value = ym;
+  document.getElementById('empReportMonth').value = ym;
+  document.getElementById('currentMonth').textContent = new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  
+  await loadSettings();
+  await loadEmployees();
+  populateReportEmployeeDropdown();
+  populateReportManagerDropdowns();
+  document.getElementById('alertMonth').value = ym;
+  loadGrid();
+  computeAlertBadge();
+});
+
+// ===== TABS =====
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('sec-' + tab.dataset.tab).classList.add('active');
+    if (tab.dataset.tab === 'employees') renderEmployees();
+    if (tab.dataset.tab === 'settings') renderSettings();
+    if (tab.dataset.tab === 'reports') populateReportManagerDropdowns();
+    if (tab.dataset.tab === 'attrition') loadAttrition();
+    if (tab.dataset.tab === 'alerts') loadAlerts();
+  });
+});
+
+// ===== API HELPERS =====
+async function api(url, method = 'GET', body = null) {
+  const opts = { method, headers: { 'Content-Type': 'application/json' } };
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch(url, opts);
+  return res.json();
+}
+
+// ===== SETTINGS =====
+async function loadSettings() {
+  settings = await api('/api/settings');
+}
+
+function renderSettings() {
+  // Codes - closed pills with edit/delete
+  const container = document.getElementById('codesList');
+  container.innerHTML = '<div class="code-list">' + settings.attendanceCodes.map((c, i) => {
+    const codeEsc = c.code.replace(/"/g, '&quot;');
+    const labelEsc = c.label.replace(/"/g, '&quot;');
+    const absChecked = c.isAbsence ? 'checked' : '';
+    const isLocked = c.code === 'NA';
+    return `
+    <div class="code-chip" id="code-chip-${i}">
+      <span class="chip-label" id="code-label-${i}">${c.code} \u2014 ${c.label}${c.isAbsence ? ' <span style="color:#e74c3c;font-size:0.7rem;">(absence)</span>' : ''}${isLocked ? ' <span style="color:#555;font-size:0.7rem;">(locked)</span>' : ''}</span>
+      <input class="chip-input" id="code-input-${i}" value="${codeEsc}" style="display:none;width:60px;">
+      <input class="chip-input wide" id="code-linput-${i}" value="${labelEsc}" style="display:none;">
+      <label style="display:none;font-size:0.7rem;gap:2px;align-items:center;" id="code-abs-${i}"><input type="checkbox" id="code-isabsence-${i}" ${absChecked}> Absence</label>
+      ${isLocked ? '' : `<span class="chip-action chip-edit" id="code-edit-${i}" onclick="editCodeChip(${i})" title="Edit">\u270f\ufe0f</span>`}
+      <span class="chip-action chip-save" id="code-save-${i}" onclick="saveCodeChip(${i})" style="display:none;" title="Save">\u2714\ufe0f</span>
+      <span class="chip-action chip-cancel" id="code-cancel-${i}" onclick="cancelCodeChip(${i})" style="display:none;" title="Cancel">Cancel</span>
+      ${isLocked ? '' : `<span class="chip-action chip-delete" id="code-del-${i}" onclick="removeCode(${i})" title="Delete">\u2716</span>`}
+    </div>`;
+  }).join('') + '</div>';
+  
+  document.getElementById('addCodeArea').style.display = settings.attendanceCodes.length >= 15 ? 'none' : 'flex';
+  
+  // Employee statuses - closed pills
+  const statusContainer = document.getElementById('statusesList');
+  const statuses = settings.employeeStatuses || [];
+  statusContainer.innerHTML = '<div class="code-list">' +
+    '<div class="code-chip"><span class="chip-label"><strong>Resigned</strong> (locked)</span></div>' +
+    statuses.map((s, i) => `
+      <div class="code-chip" id="status-chip-${i}">
+        <span class="chip-label" id="status-label-${i}">${s}</span>
+        <input class="chip-input" id="status-input-${i}" value="${s}" style="display:none;">
+        <span class="chip-action chip-edit" id="status-edit-${i}" onclick="editSimpleChip('status', ${i})" title="Edit">\u270f\ufe0f</span>
+        <span class="chip-action chip-save" id="status-save-${i}" onclick="saveStatusChip(${i})" style="display:none;" title="Save">\u2714\ufe0f</span>
+        <span class="chip-action chip-cancel" id="status-cancel-${i}" onclick="cancelChip('status', ${i})" style="display:none;" title="Cancel">Cancel</span>
+        <span class="chip-action chip-delete" id="status-del-${i}" onclick="removeStatus(${i})" title="Delete">\u2716</span>
+      </div>
+    `).join('') + '</div>';
+  
+  // Resignation reasons
+  renderReasons();
+  
+  // Managers
+  renderManagers();
+}
+
+async function renameCode(idx, newCode) {
+  newCode = newCode.trim();
+  const oldCode = settings.attendanceCodes[idx].code;
+  if (!newCode || newCode === oldCode) { renderSettings(); return; }
+  if (settings.attendanceCodes.some((c, i) => i !== idx && c.code === newCode)) {
+    showMsg('settingsMsg', 'Code already exists', 'error'); renderSettings(); return;
+  }
+  const confirmed = confirm(`You are about to rename the attendance code "${oldCode}" to "${newCode}".\n\nThis will update all existing attendance records across all months where "${oldCode}" has been applied. Please ensure this is intentional, as incorrect changes may affect historical attendance data.\n\nProceed only if you are absolutely sure.`);
+  if (!confirmed) { renderSettings(); return; }
+  await api('/api/settings/rename-code', 'PUT', { oldCode, newCode });
+  settings.attendanceCodes[idx].code = newCode;
+  if (settings.resignedDefaultCode === oldCode) settings.resignedDefaultCode = newCode;
+  showMsg('settingsMsg', `Code renamed: ${oldCode} \u2192 ${newCode}`, 'success');
+  renderSettings();
+}
+
+function renameCodeLabel(idx, newLabel) {
+  settings.attendanceCodes[idx].label = newLabel.trim();
+}
+
+function editCodeChip(idx) {
+  document.getElementById(`code-label-${idx}`).style.display = 'none';
+  document.getElementById(`code-edit-${idx}`).style.display = 'none';
+  document.getElementById(`code-del-${idx}`).style.display = 'none';
+  document.getElementById(`code-input-${idx}`).style.display = 'inline-block';
+  document.getElementById(`code-linput-${idx}`).style.display = 'inline-block';
+  document.getElementById(`code-abs-${idx}`).style.display = 'inline-flex';
+  document.getElementById(`code-save-${idx}`).style.display = 'inline';
+  document.getElementById(`code-cancel-${idx}`).style.display = 'inline';
+  document.getElementById(`code-input-${idx}`).focus();
+}
+
+function cancelCodeChip(idx) {
+  renderSettings();
+}
+
+async function saveCodeChip(idx) {
+  const newCode = document.getElementById(`code-input-${idx}`).value.trim();
+  const newLabel = document.getElementById(`code-linput-${idx}`).value.trim();
+  const isAbsence = document.getElementById(`code-isabsence-${idx}`).checked;
+  const oldCode = settings.attendanceCodes[idx].code;
+  const oldLabel = settings.attendanceCodes[idx].label;
+  if (!newCode || !newLabel) { renderSettings(); return; }
+  if (newCode !== oldCode) {
+    await renameCode(idx, newCode);
+  }
+  if (newLabel !== oldLabel || settings.attendanceCodes[idx].isAbsence !== isAbsence) {
+    settings.attendanceCodes[idx].label = newLabel;
+    settings.attendanceCodes[idx].isAbsence = isAbsence;
+    await api('/api/settings', 'PUT', settings);
+  }
+  renderSettings();
+}
+
+function editSimpleChip(type, idx) {
+  document.getElementById(`${type}-label-${idx}`).style.display = 'none';
+  document.getElementById(`${type}-edit-${idx}`).style.display = 'none';
+  document.getElementById(`${type}-del-${idx}`).style.display = 'none';
+  document.getElementById(`${type}-input-${idx}`).style.display = 'inline-block';
+  document.getElementById(`${type}-save-${idx}`).style.display = 'inline';
+  document.getElementById(`${type}-cancel-${idx}`).style.display = 'inline';
+  document.getElementById(`${type}-input-${idx}`).focus();
+}
+
+function cancelChip(type, idx) {
+  if (type === 'status') renderSettings();
+  else if (type === 'reason') renderReasons();
+  else if (type === 'manager') renderManagers();
+}
+
+async function saveStatusChip(idx) {
+  const newStatus = document.getElementById(`status-input-${idx}`).value.trim();
+  await renameStatus(idx, newStatus);
+}
+
+async function renameStatus(idx, newStatus) {
+  newStatus = newStatus.trim();
+  const oldStatus = settings.employeeStatuses[idx];
+  if (!newStatus || newStatus === oldStatus) { renderSettings(); return; }
+  if (newStatus.toLowerCase() === 'resigned') { showMsg('settingsMsg', 'Cannot use "Resigned" as a custom status', 'error'); renderSettings(); return; }
+  if (settings.employeeStatuses.some((s, i) => i !== idx && s.toLowerCase() === newStatus.toLowerCase())) {
+    showMsg('settingsMsg', 'Status already exists', 'error'); renderSettings(); return;
+  }
+  const confirmed = confirm(`You are about to rename the employee status "${oldStatus}" to "${newStatus}".\n\nThis will update all employee records currently assigned the status "${oldStatus}". Please ensure this is intentional, as incorrect changes may affect employee data integrity.\n\nProceed only if you are absolutely sure.`);
+  if (!confirmed) { renderSettings(); return; }
+  await api('/api/settings/rename-status', 'PUT', { oldStatus, newStatus });
+  settings.employeeStatuses[idx] = newStatus;
+  showMsg('settingsMsg', `Status renamed: ${oldStatus} \u2192 ${newStatus}`, 'success');
+  await loadEmployees();
+  renderSettings();
+}
+
+function addStatus() {
+  const val = document.getElementById('newStatusValue').value.trim();
+  if (!val) return;
+  if (val.toLowerCase() === 'resigned') { showMsg('settingsMsg', '"Resigned" is already a permanent status', 'error'); return; }
+  if (!settings.employeeStatuses) settings.employeeStatuses = [];
+  if (settings.employeeStatuses.length >= 15) { showMsg('settingsMsg', 'Maximum 15 statuses allowed', 'error'); return; }
+  if (settings.employeeStatuses.some(s => s.toLowerCase() === val.toLowerCase())) { showMsg('settingsMsg', 'Status already exists', 'error'); return; }
+  settings.employeeStatuses.push(val);
+  document.getElementById('newStatusValue').value = '';
+  api('/api/settings', 'PUT', settings);
+  renderSettings();
+}
+
+function removeStatus(idx) {
+  const status = settings.employeeStatuses[idx];
+  const confirmed = confirm(`You are about to remove the employee status "${status}".\n\nWarning: Any employees currently assigned this status will retain it in their records, but it will no longer be available as a selectable option. This may cause data inconsistencies.\n\nProceed only if you are absolutely sure.`);
+  if (!confirmed) return;
+  settings.employeeStatuses.splice(idx, 1);
+  api('/api/settings', 'PUT', settings);
+  renderSettings();
+}
+
+function addCode() {
+  const code = document.getElementById('newCodeCode').value.trim();
+  const label = document.getElementById('newCodeLabel').value.trim();
+  if (!code || !label) return;
+  if (settings.attendanceCodes.length >= 15) return;
+  if (settings.attendanceCodes.some(c => c.code === code)) {
+    showMsg('settingsMsg', 'Code already exists', 'error');
+    return;
+  }
+  settings.attendanceCodes.push({ code, label, isAbsence: false });
+  document.getElementById('newCodeCode').value = '';
+  document.getElementById('newCodeLabel').value = '';
+  api('/api/settings', 'PUT', settings);
+  renderSettings();
+}
+
+function removeCode(idx) {
+  const code = settings.attendanceCodes[idx].code;
+  if (code === 'NA') { showMsg('settingsMsg', '"NA — Not Applicable" is locked and cannot be removed. It is used as the default code for inactive periods.', 'error'); return; }
+  const confirmed = confirm(`You are about to remove the attendance code "${code}".\n\nWarning: Any existing attendance entries using this code will become orphaned and may no longer appear correctly in reports or summaries. This action cannot be undone.\n\nProceed only if you are absolutely sure.`);
+  if (!confirmed) return;
+  settings.attendanceCodes.splice(idx, 1);
+  api('/api/settings', 'PUT', settings);
+  renderSettings();
+}
+
+async function saveSettings() {
+  settings.resignedDefaultCode = 'NA';
+  await api('/api/settings', 'PUT', settings);
+  showMsg('settingsMsg', 'Settings saved successfully!', 'success');
+}
+
+function showMsg(id, text, type) {
+  const el = document.getElementById(id);
+  el.innerHTML = `<div class="msg msg-${type}">${text}</div>`;
+  setTimeout(() => el.innerHTML = '', 3000);
+}
+
+// ===== EMPLOYEES =====
+async function loadEmployees() {
+  employees = await api('/api/employees');
+}
+
+function calcTenure(doj) {
+  if (!doj) return '—';
+  const start = new Date(doj);
+  const now = new Date();
+  const months = (now.getFullYear() - start.getFullYear()) * 12 + (now.getMonth() - start.getMonth());
+  return months >= 0 ? months + ' mo' : '—';
+}
+
+let empSortField = 'name';
+let empSortAsc = true;
+
+function sortEmployees(field) {
+  if (empSortField === field) empSortAsc = !empSortAsc;
+  else { empSortField = field; empSortAsc = true; }
+  renderEmployees();
+}
+
+function renderEmployees() {
+  const container = document.getElementById('employeeList');
+  if (employees.length === 0) {
+    container.innerHTML = '<p style="color:#888;">No employees added yet.</p>';
+    updateBatchActions();
+    return;
+  }
+
+  // Search filter
+  const empSearchName = (document.getElementById('empSearchName') ? document.getElementById('empSearchName').value : '').trim().toLowerCase();
+  const empSearchMgr = (document.getElementById('empSearchMgr') ? document.getElementById('empSearchMgr').value : '').trim().toLowerCase();
+  const filtered = employees.filter(emp =>
+    (!empSearchName || emp.name.toLowerCase().includes(empSearchName)) &&
+    (!empSearchMgr || (emp.manager || '').toLowerCase().includes(empSearchMgr))
+  );
+
+  const sorted = [...filtered].sort((a, b) => {
+    let va, vb;
+    if (empSortField === 'tenure') {
+      va = a.doj ? new Date(a.doj).getTime() : 0;
+      vb = b.doj ? new Date(b.doj).getTime() : 0;
+      return empSortAsc ? va - vb : vb - va;
+    }
+    va = (a[empSortField] || '').toLowerCase();
+    vb = (b[empSortField] || '').toLowerCase();
+    return empSortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+  });
+
+  const ea = (f) => empSortField === f ? (empSortAsc ? ' ▲' : ' ▼') : ' ↕';
+
+  container.innerHTML = `<table>
+    <thead><tr>
+      <th><input type="checkbox" id="selectAllEmps" onchange="toggleSelectAll(this)"></th>
+      <th>Employee ID</th>
+      <th class="sortable" onclick="sortEmployees('name')">Name${ea('name')}</th>
+      <th class="sortable" onclick="sortEmployees('manager')">Manager${ea('manager')}</th>
+      <th class="sortable" onclick="sortEmployees('designation')">Designation${ea('designation')}</th>
+      <th class="sortable" onclick="sortEmployees('city')">City${ea('city')}</th>
+      <th class="sortable" onclick="sortEmployees('doj')">DOJ${ea('doj')}</th>
+      <th class="sortable" onclick="sortEmployees('networkId')">Network ID${ea('networkId')}</th>
+      <th class="sortable" onclick="sortEmployees('tenure')">Tenure${ea('tenure')}</th>
+      <th class="sortable" onclick="sortEmployees('status')">Status${ea('status')}</th>
+      <th>Resignation Date</th>
+      <th>Actions</th>
+    </tr></thead>
+    <tbody>${sorted.map(emp => {
+      const isResigned = emp.status === 'Resigned';
+      const checked = selectedEmployees.has(emp.id) ? 'checked' : '';
+      return `<tr class="${isResigned ? 'resigned-row' : ''}">
+        <td><input type="checkbox" class="emp-checkbox" value="${emp.id}" ${checked} onchange="onEmpCheckChange()"></td>
+        <td>${emp.employeeId || '—'}</td>
+        <td>${emp.name}</td>
+        <td>${emp.manager || '—'}</td>
+        <td>${emp.designation || '—'}</td>
+        <td>${emp.city || '—'}</td>
+        <td>${emp.doj || '—'}</td>
+        <td>${emp.networkId || '—'}</td>
+        <td>${calcTenure(emp.doj)}</td>
+        <td>${emp.status || '—'}</td>
+        <td>${emp.resignDate || '—'}</td>
+        <td>
+          <button class="btn-primary btn-sm" onclick="editEmployee('${emp.id}')">Edit</button>
+          <button class="btn-danger btn-sm" onclick="deleteEmployee('${emp.id}')">Del</button>
+        </td>
+      </tr>`;
+    }).join('')}</tbody>
+  </table>`;
+  updateBatchActions();
+}
+
+let selectedEmployees = new Set();
+
+function toggleSelectAll(checkbox) {
+  const checkboxes = document.querySelectorAll('.emp-checkbox');
+  checkboxes.forEach(cb => {
+    cb.checked = checkbox.checked;
+    if (checkbox.checked) selectedEmployees.add(cb.value);
+    else selectedEmployees.delete(cb.value);
+  });
+  updateBatchActions();
+}
+
+function onEmpCheckChange() {
+  selectedEmployees.clear();
+  document.querySelectorAll('.emp-checkbox:checked').forEach(cb => selectedEmployees.add(cb.value));
+  const allCbs = document.querySelectorAll('.emp-checkbox');
+  const selectAll = document.getElementById('selectAllEmps');
+  if (selectAll) selectAll.checked = allCbs.length > 0 && selectedEmployees.size === allCbs.length;
+  updateBatchActions();
+}
+
+function updateBatchActions() {
+  const bar = document.getElementById('batchActions');
+  if (!bar) return;
+  if (selectedEmployees.size > 0) {
+    bar.style.display = 'flex';
+    document.getElementById('selectedCount').textContent = selectedEmployees.size + ' employee' + (selectedEmployees.size > 1 ? 's' : '') + ' selected';
+  } else {
+    bar.style.display = 'none';
+  }
+}
+
+async function batchDeleteEmployees() {
+  if (selectedEmployees.size === 0) return;
+  const confirmed = confirm(`\u26a0\ufe0f WARNING: You are about to delete ${selectedEmployees.size} employee(s).\n\nYou should only delete employees that were added incorrectly or by mistake. Deleting permanently removes them from all historical records, which will impact historical attrition reporting and attendance data.\n\nIf employees have resigned, change their status to "Resigned" instead of deleting.\n\nAre you sure you want to proceed with deletion?`);
+  if (!confirmed) return;
+  for (const id of selectedEmployees) {
+    await api('/api/employees/' + id, 'DELETE');
+  }
+  selectedEmployees.clear();
+  await loadEmployees();
+  renderEmployees();
+}
+
+function openBatchEditModal() {
+  if (selectedEmployees.size === 0) return;
+  const mgrs = settings.managers || [];
+  const statuses = (settings.employeeStatuses || []).concat(['Resigned']);
+  document.getElementById('batchEditContent').innerHTML = `
+    <div class="form-group"><label>Manager</label>
+      <select id="batchEditManager"><option value="">— No change —</option>${mgrs.map(m => `<option value="${m}">${m}</option>`).join('')}</select></div>
+    <div class="form-group"><label>Designation</label><input type="text" id="batchEditDesignation" placeholder="Leave blank for no change"></div>
+    <div class="form-group"><label>City / Location</label><input type="text" id="batchEditCity" placeholder="Leave blank for no change"></div>
+    <div class="form-group"><label>Date of Joining</label><input type="date" id="batchEditDOJ"></div>
+    <div class="form-group"><label>Status</label>
+      <select id="batchEditStatus"><option value="">— No change —</option>${statuses.map(s => `<option value="${s}">${s}</option>`).join('')}</select></div>
+  `;
+  document.getElementById('batchEditModal').classList.add('active');
+}
+
+async function applyBatchEdit() {
+  const manager = document.getElementById('batchEditManager').value;
+  const designation = document.getElementById('batchEditDesignation').value.trim();
+  const city = document.getElementById('batchEditCity').value.trim();
+  const doj = document.getElementById('batchEditDOJ').value;
+  const status = document.getElementById('batchEditStatus').value;
+
+  const hasChanges = manager || designation || city || doj || status;
+  if (!hasChanges) { alert('No changes specified'); return; }
+
+  for (const id of selectedEmployees) {
+    const emp = employees.find(e => e.id === id);
+    if (!emp) continue;
+    const update = {};
+    if (manager) update.manager = manager;
+    if (designation) update.designation = designation;
+    if (city) update.city = city;
+    if (doj) update.doj = doj;
+    if (status) update.status = status;
+    await api('/api/employees/' + id, 'PUT', Object.assign({}, emp, update));
+  }
+
+  document.getElementById('batchEditModal').classList.remove('active');
+  selectedEmployees.clear();
+  await loadEmployees();
+  renderEmployees();
+}
+
+function openEmployeeModal(emp = null) {
+  document.getElementById('empModalTitle').textContent = emp ? 'Edit Employee' : 'Add Employee';
+  document.getElementById('empEditId').value = emp ? emp.id : '';
+  document.getElementById('empFieldId').value = emp ? emp.employeeId || '' : '';
+  document.getElementById('empFieldName').value = emp ? emp.name || '' : '';
+  document.getElementById('empFieldDesignation').value = emp ? emp.designation || '' : '';
+  document.getElementById('empFieldCity').value = emp ? emp.city || '' : '';
+  document.getElementById('empFieldDOJ').value = emp ? emp.doj || '' : '';
+  document.getElementById('empFieldNetworkId').value = emp ? emp.networkId || '' : '';
+  
+  // Populate manager dropdown dynamically
+  const mgrSel = document.getElementById('empFieldManager');
+  const mgrs = settings.managers || [];
+  mgrSel.innerHTML = '<option value="">\u2014 Select \u2014</option>' + mgrs.map(m => `<option value="${m}">${m}</option>`).join('');
+  mgrSel.value = emp ? emp.manager || '' : '';
+  
+  // Populate status dropdown dynamically
+  const statusSel = document.getElementById('empFieldStatus');
+  const statuses = (settings.employeeStatuses || []).concat(['Resigned']);
+  statusSel.innerHTML = statuses.map(s => `<option value="${s}">${s}</option>`).join('');
+  statusSel.value = emp ? emp.status || statuses[0] : statuses[0];
+  
+  document.getElementById('empFieldResignDate').value = emp ? emp.resignDate || '' : '';
+  
+  // Populate reason dropdown
+  const reasonSel = document.getElementById('empFieldResignReason');
+  const reasons = settings.resignationReasons || [];
+  reasonSel.innerHTML = '<option value="">— Select —</option>' + reasons.map(r => `<option value="${r}">${r}</option>`).join('');
+  reasonSel.value = emp ? emp.resignReason || '' : '';
+  
+  toggleResignDate();
+  
+  document.getElementById('empModal').classList.add('active');
+}
+
+function toggleResignDate() {
+  const status = document.getElementById('empFieldStatus').value;
+  const show = status === 'Resigned';
+  document.getElementById('resignDateGroup').style.display = show ? 'block' : 'none';
+  document.getElementById('resignReasonGroup').style.display = show ? 'block' : 'none';
+}
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('empFieldStatus').addEventListener('change', toggleResignDate);
+});
+
+function closeEmployeeModal() {
+  document.getElementById('empModal').classList.remove('active');
+}
+
+function editEmployee(id) {
+  const emp = employees.find(e => e.id === id);
+  if (emp) openEmployeeModal(emp);
+}
+
+async function deleteEmployee(id) {
+  if (!confirm('⚠️ WARNING: You should only delete an employee if they were added incorrectly or by mistake.\n\nDeleting an employee permanently removes them from all historical records, which will impact historical attrition reporting and attendance data.\n\nIf the employee has resigned, change their status to "Resigned" instead of deleting.\n\nAre you sure you want to proceed with deletion?')) return;
+  await api('/api/employees/' + id, 'DELETE');
+  await loadEmployees();
+  renderEmployees();
+}
+
+async function saveEmployee() {
+  const editId = document.getElementById('empEditId').value;
+  const status = document.getElementById('empFieldStatus').value;
+  const resignDate = document.getElementById('empFieldResignDate').value;
+  
+  if (status === 'Resigned' && !resignDate) { alert('Resignation date is required when status is Resigned'); return; }
+  
+  const data = {
+    employeeId: document.getElementById('empFieldId').value.trim(),
+    name: document.getElementById('empFieldName').value.trim(),
+    manager: document.getElementById('empFieldManager').value,
+    designation: document.getElementById('empFieldDesignation').value.trim(),
+    city: document.getElementById('empFieldCity').value.trim(),
+    doj: document.getElementById('empFieldDOJ').value,
+    networkId: document.getElementById('empFieldNetworkId').value.trim(),
+    status: status,
+    resignDate: status === 'Resigned' ? resignDate : '',
+    resignReason: status === 'Resigned' ? document.getElementById('empFieldResignReason').value : ''
+  };
+  
+  if (!data.name) { alert('Name is required'); return; }
+  
+  if (editId) {
+    await api('/api/employees/' + editId, 'PUT', data);
+  } else {
+    await api('/api/employees', 'POST', data);
+  }
+  
+  closeEmployeeModal();
+  await loadEmployees();
+  renderEmployees();
+}
+
+// ===== ATTENDANCE GRID =====
+let gridSortField = 'manager';
+let gridSortAsc = true;
+
+async function loadGrid() {
+  const ym = document.getElementById('gridMonth').value;
+  if (!ym) return;
+  currentGridMonth = ym;
+  
+  await loadEmployees();
+  attendanceData = await api('/api/attendance/' + ym);
+  renderGrid();
+}
+
+function sortGrid(field) {
+  if (gridSortField === field) gridSortAsc = !gridSortAsc;
+  else { gridSortField = field; gridSortAsc = true; }
+  renderGrid();
+}
+
+function renderGrid() {
+  const container = document.getElementById('gridContainer');
+  if (employees.length === 0) {
+    container.innerHTML = '<p style="color:#888; padding:20px;">No employees found. Add employees first.</p>';
+    return;
+  }
+
+  const [year, month] = currentGridMonth.split('-').map(Number);
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const gridYM = currentGridMonth;
+
+  // Filter: hide employees not active in this month
+  const visibleEmployees = employees.filter(emp => {
+    if (emp.doj && emp.doj.slice(0, 7) > gridYM) return false;
+    if (emp.status === 'Resigned' && emp.resignDate && emp.resignDate.slice(0, 7) < gridYM) return false;
+    return true;
+  });
+
+  // Search filter
+  const searchName = (document.getElementById('gridSearchName') ? document.getElementById('gridSearchName').value : '').trim().toLowerCase();
+  const searchMgr = (document.getElementById('gridSearchMgr') ? document.getElementById('gridSearchMgr').value : '').trim().toLowerCase();
+  const filtered = visibleEmployees.filter(emp =>
+    (!searchName || emp.name.toLowerCase().includes(searchName)) &&
+    (!searchMgr || (emp.manager || '').toLowerCase().includes(searchMgr))
+  );
+
+  // Sort
+  const sorted = [...filtered].sort((a, b) => {
+    const va = (a[gridSortField] || '').toLowerCase();
+    const vb = (b[gridSortField] || '').toLowerCase();
+    return gridSortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+  });
+
+  const arrow = (f) => gridSortField === f ? (gridSortAsc ? ' ▲' : ' ▼') : ' ↕';
+  const defaultCode = settings.resignedDefaultCode || '';
+
+  // Build header
+  let headerHtml = `<th class="sticky-col" style="left:0;min-width:30px;"><input type="checkbox" id="gridSelectAll" onchange="toggleGridSelectAll(this)"></th>`;
+  headerHtml += `<th class="sticky-col col-empid sortable" onclick="sortGrid('employeeId')" style="left:30px;">ID${arrow('employeeId')}</th>`;
+  headerHtml += `<th class="sticky-col col-name sortable" onclick="sortGrid('name')">Employee${arrow('name')}</th>`;
+  headerHtml += `<th class="sticky-col col-mgr sortable" onclick="sortGrid('manager')">Manager${arrow('manager')}</th>`;
+  const todayStr = new Date().toISOString().slice(0, 10);
+  for (let d = 1; d <= daysInMonth; d++) {
+    const date = new Date(year, month - 1, d);
+    const dayName = date.toLocaleDateString('en-US', { weekday: 'short' });
+    const isWeekend = date.getDay() === 0 || date.getDay() === 6;
+    const dateStr = `${currentGridMonth}-${String(d).padStart(2, '0')}`;
+    const isToday = dateStr === todayStr;
+    headerHtml += `<th class="${isWeekend ? 'weekend' : ''}${isToday ? ' col-today-header' : ''}">${d}<br><span style="font-size:0.65rem;font-weight:normal;">${dayName}</span></th>`;
+  }
+
+  // Build rows
+  let bodyHtml = '';
+  sorted.forEach(emp => {
+    const empAttendance = attendanceData[emp.id] || {};
+    const isResigned = emp.status === 'Resigned' && emp.resignDate;
+    const resignDay = isResigned ? parseInt(emp.resignDate.slice(8, 10)) : null;
+    const resignInThisMonth = isResigned && emp.resignDate.slice(0, 7) === gridYM;
+    const dojInThisMonth = emp.doj && emp.doj.slice(0, 7) === gridYM;
+    const joinDay = dojInThisMonth ? parseInt(emp.doj.slice(8, 10)) : null;
+
+    bodyHtml += `<tr><td class="sticky-col" style="left:0;min-width:30px;"><input type="checkbox" class="grid-checkbox" value="${emp.id}" ${selectedGridEmployees.has(emp.id) ? 'checked' : ''} onchange="onGridCheckChange()"></td>`;
+    bodyHtml += `<td class="sticky-col col-empid">${emp.employeeId || ''}</td>`;
+    bodyHtml += `<td class="sticky-col col-name">${emp.name}</td>`;
+    bodyHtml += `<td class="sticky-col col-mgr">${emp.manager || ''}</td>`;
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dateStr = `${currentGridMonth}-${String(d).padStart(2, '0')}`;
+      const date = new Date(year, month - 1, d);
+      const isWeekend = date.getDay() === 0 || date.getDay() === 6;
+      const isAfterResign = resignInThisMonth && d > resignDay;
+      const isBeforeJoin = joinDay && d < joinDay;
+      const isTodayCell = dateStr === todayStr;
+
+      if (isAfterResign || isBeforeJoin) {
+        bodyHtml += `<td class="${isWeekend ? 'weekend' : ''}${isTodayCell ? ' col-today' : ''}">
+          <input class="cell-input cell-disabled" value="${defaultCode}" disabled>
+        </td>`;
+      } else {
+        const code = empAttendance[dateStr] || '';
+        const isMissing = !code && dateStr < todayStr;
+        bodyHtml += `<td class="${isWeekend ? 'weekend' : ''}${isTodayCell ? ' col-today' : ''}">
+          <div class="autocomplete-wrapper">
+            <input class="cell-input${isMissing ? ' cell-missing' : ''}" value="${code}"
+              data-emp="${emp.id}" data-date="${dateStr}"
+              onfocus="onCellFocus(this)" oninput="onCellInput(this)"
+              onkeydown="onCellKeydown(event, this)" onblur="onCellBlur(this)">
+          </div>
+        </td>`;
+      }
+    }
+    bodyHtml += '</tr>';
+  });
+
+  container.innerHTML = `<table><thead><tr>${headerHtml}</tr></thead><tbody>${bodyHtml}</tbody></table>`;
+  document.getElementById('gridStatus').textContent = `${filtered.length} employees × ${daysInMonth} days`;
+}
+
+let gridScrollRAF = null;
+function startGridScroll(direction) {
+  const el = document.getElementById('gridContainer');
+  const speed = 8;
+  function step() {
+    el.scrollLeft += direction * speed;
+    gridScrollRAF = requestAnimationFrame(step);
+  }
+  step();
+}
+function stopGridScroll() {
+  if (gridScrollRAF) { cancelAnimationFrame(gridScrollRAF); gridScrollRAF = null; }
+}
+
+function updateClearBtn(btnId, ...inputIds) {
+  const hasValue = inputIds.some(id => document.getElementById(id) && document.getElementById(id).value.trim());
+  document.getElementById(btnId).style.display = hasValue ? 'inline-block' : 'none';
+}
+
+function clearGridSearch() {
+  document.getElementById('gridSearchName').value = '';
+  document.getElementById('gridSearchMgr').value = '';
+  document.getElementById('gridClearBtn').style.display = 'none';
+  renderGrid();
+}
+
+function clearEmpSearch() {
+  document.getElementById('empSearchName').value = '';
+  document.getElementById('empSearchMgr').value = '';
+  document.getElementById('empClearBtn').style.display = 'none';
+  renderEmployees();
+}
+
+// ===== BATCH FILL =====
+let selectedGridEmployees = new Set();
+
+function toggleGridSelectAll(checkbox) {
+  document.querySelectorAll('.grid-checkbox').forEach(cb => {
+    cb.checked = checkbox.checked;
+    if (checkbox.checked) selectedGridEmployees.add(cb.value);
+    else selectedGridEmployees.delete(cb.value);
+  });
+}
+
+function onGridCheckChange() {
+  selectedGridEmployees.clear();
+  document.querySelectorAll('.grid-checkbox:checked').forEach(cb => selectedGridEmployees.add(cb.value));
+  const allCbs = document.querySelectorAll('.grid-checkbox');
+  const selectAll = document.getElementById('gridSelectAll');
+  if (selectAll) selectAll.checked = allCbs.length > 0 && selectedGridEmployees.size === allCbs.length;
+}
+
+function openBatchModal() {
+  if (!currentGridMonth) { alert('Load a month first'); return; }
+  const section = document.getElementById('batchEmployeeSection');
+  if (selectedGridEmployees.size > 0) {
+    const names = employees.filter(e => selectedGridEmployees.has(e.id)).map(e => e.name);
+    section.innerHTML = '<div class="form-group"><label>Employees (' + names.length + ' selected)</label><p style="font-size:0.8rem;color:#555;max-height:80px;overflow-y:auto;">' + names.join(', ') + '</p></div>';
+  } else {
+    section.innerHTML = '<div class="form-group"><label>Employee</label><select id="batchEmployee">' + employees.map(e => `<option value="${e.id}">${e.name} (${e.employeeId})</option>`).join('') + '</select></div>';
+  }
+  const codeSel = document.getElementById('batchCode');
+  codeSel.innerHTML = '<option value="">(Clear all)</option>' + settings.attendanceCodes.map(c => `<option value="${c.code}">${c.code} — ${c.label}</option>`).join('');
+  const [year, month] = currentGridMonth.split('-').map(Number);
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const fromSel = document.getElementById('batchFromDay');
+  const toSel = document.getElementById('batchToDay');
+  let opts = '';
+  for (let d = 1; d <= daysInMonth; d++) opts += `<option value="${d}">${d}</option>`;
+  fromSel.innerHTML = opts;
+  toSel.innerHTML = opts;
+  toSel.value = daysInMonth;
+  document.getElementById('batchFillMsg').innerHTML = '';
+  document.getElementById('batchModal').classList.add('active');
+}
+
+async function applyBatchFill() {
+  const code = document.getElementById('batchCode').value;
+  const startDay = parseInt(document.getElementById('batchFromDay').value);
+  const endDay = parseInt(document.getElementById('batchToDay').value);
+  if (startDay > endDay) { alert('From date must be before To date'); return; }
+
+  const gridYM = currentGridMonth;
+  const targetIds = selectedGridEmployees.size > 0
+    ? [...selectedGridEmployees]
+    : [document.getElementById('batchEmployee').value];
+
+  let filled = 0;
+  let skipped = 0;
+
+  for (const empId of targetIds) {
+    const emp = employees.find(e => e.id === empId);
+    if (!emp) continue;
+    const dojInMonth = emp.doj && emp.doj.slice(0, 7) === gridYM;
+    const joinDay = dojInMonth ? parseInt(emp.doj.slice(8, 10)) : (emp.doj && emp.doj.slice(0, 7) > gridYM ? 32 : 0);
+    const isResigned = emp.status === 'Resigned' && emp.resignDate;
+    const resignInMonth = isResigned && emp.resignDate.slice(0, 7) === gridYM;
+    const resignDay = resignInMonth ? parseInt(emp.resignDate.slice(8, 10)) : (isResigned && emp.resignDate.slice(0, 7) < gridYM ? 0 : 32);
+
+    const validStart = Math.max(startDay, joinDay || startDay);
+    const validEnd = Math.min(endDay, resignDay || endDay);
+
+    if (validStart > validEnd) {
+      skipped += (endDay - startDay + 1);
+      continue;
+    }
+
+    const daysFilled = validEnd - validStart + 1;
+    const daysSkipped = (endDay - startDay + 1) - daysFilled;
+    filled += daysFilled;
+    skipped += daysSkipped;
+
+    await api('/api/attendance/batch', 'POST', { employeeId: empId, yearMonth: currentGridMonth, code, startDay: validStart, endDay: validEnd });
+  }
+
+  const msgEl = document.getElementById('batchFillMsg');
+  if (skipped > 0) {
+    msgEl.innerHTML = '<div class="msg msg-success">Applied to ' + filled + ' entries. Skipped ' + skipped + ' entries (inactive periods).</div>';
+  } else {
+    msgEl.innerHTML = '<div class="msg msg-success">Applied to ' + filled + ' entries successfully.</div>';
+  }
+
+  await loadGrid();
+  setTimeout(() => { document.getElementById('batchModal').classList.remove('active'); }, 2000);
+}
+
+function onCellFocus(input) {
+  input.select();
+}
+
+function onCellInput(input) {
+  const val = input.value.toUpperCase();
+  input.value = val;
+  showAutocomplete(input, val);
+}
+
+function onCellKeydown(e, input) {
+  const list = input.parentElement.querySelector('.autocomplete-list');
+  if (!list) {
+    if (e.key === 'Enter' || e.key === 'Tab') {
+      saveCell(input);
+    }
+    return;
+  }
+  
+  const items = list.querySelectorAll('div');
+  let highlighted = list.querySelector('.highlighted');
+  let idx = Array.from(items).indexOf(highlighted);
+  
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    if (idx < items.length - 1) idx++;
+    items.forEach(i => i.classList.remove('highlighted'));
+    items[idx].classList.add('highlighted');
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (idx > 0) idx--;
+    items.forEach(i => i.classList.remove('highlighted'));
+    items[idx].classList.add('highlighted');
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    if (highlighted) {
+      input.value = highlighted.dataset.code;
+      removeAutocomplete(input);
+      saveCell(input);
+    } else {
+      saveCell(input);
+    }
+  } else if (e.key === 'Escape') {
+    removeAutocomplete(input);
+  } else if (e.key === 'Tab') {
+    if (highlighted) {
+      input.value = highlighted.dataset.code;
+    }
+    removeAutocomplete(input);
+    saveCell(input);
+  }
+}
+
+function onCellBlur(input) {
+  setTimeout(() => {
+    removeAutocomplete(input);
+    saveCell(input);
+  }, 150);
+}
+
+function showAutocomplete(input, val) {
+  removeAutocomplete(input);
+  if (!val) return;
+  
+  const matches = settings.attendanceCodes.filter(c => 
+    c.code.toUpperCase().startsWith(val) || c.label.toUpperCase().startsWith(val)
+  );
+  
+  if (matches.length === 0) return;
+  if (matches.length === 1 && matches[0].code.toUpperCase() === val) return;
+  
+  const list = document.createElement('div');
+  list.className = 'autocomplete-list';
+  matches.forEach((m, i) => {
+    const div = document.createElement('div');
+    div.textContent = `${m.code} — ${m.label}`;
+    div.dataset.code = m.code;
+    if (i === 0) div.classList.add('highlighted');
+    div.onmousedown = () => {
+      input.value = m.code;
+      removeAutocomplete(input);
+      saveCell(input);
+    };
+    list.appendChild(div);
+  });
+  input.parentElement.appendChild(list);
+}
+
+function removeAutocomplete(input) {
+  const list = input.parentElement.querySelector('.autocomplete-list');
+  if (list) list.remove();
+}
+
+async function saveCell(input) {
+  const empId = input.dataset.emp;
+  const date = input.dataset.date;
+  const code = input.value.trim();
+
+  const existing = (attendanceData[empId] && attendanceData[empId][date]) || '';
+  if (code === existing) return;
+
+  // Validate code is in configured list
+  if (code && !settings.attendanceCodes.some(c => c.code === code)) {
+    alert(`"${code}" is not a valid attendance code. Please use one of the configured codes.`);
+    input.value = existing;
+    return;
+  }
+
+  // Check if this is an absence code that requires a comment
+  let comment = '';
+  if (code) {
+    const codeConfig = settings.attendanceCodes.find(c => c.code === code);
+    if (codeConfig && codeConfig.isAbsence) {
+      comment = prompt('This is an absence code. Please provide a mandatory comment/reason:');
+      if (comment === null || comment.trim() === '') {
+        input.value = existing;
+        alert('Comment is mandatory for absence codes.');
+        return;
+      }
+      comment = comment.trim();
+    }
+  }
+
+  if (!attendanceData[empId]) attendanceData[empId] = {};
+  if (code === '') {
+    delete attendanceData[empId][date];
+  } else {
+    attendanceData[empId][date] = code;
+  }
+
+  await api('/api/attendance', 'POST', { employeeId: empId, date, code, comment });
+}
+
+// ===== REPORTS =====
+function downloadExcel(tableEl, filename) {
+  let csv = '';
+  const rows = tableEl.querySelectorAll('tr');
+  rows.forEach(row => {
+    const cells = row.querySelectorAll('th, td');
+    const rowData = Array.from(cells).map(c => '"' + c.textContent.replace(/"/g, '""') + '"');
+    csv += rowData.join(',') + '\n';
+  });
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename + '.csv';
+  a.click();
+}
+
+async function loadMonthlyReport() {
+  const ym = document.getElementById('reportMonth').value;
+  if (!ym) return;
+  const manager = document.getElementById('reportMgrFilter').value;
+  const url = '/api/reports/monthly/' + ym + (manager ? '?manager=' + encodeURIComponent(manager) : '');
+  const report = await api(url);
+  const container = document.getElementById('monthlyReport');
+
+  if (report.length === 0) {
+    container.innerHTML = '<p style="color:#888; margin-top:12px;">No data available.</p>';
+    return;
+  }
+
+  const codes = settings.attendanceCodes.map(c => c.code);
+  document.getElementById('dlMonthly').style.display = 'inline-block';
+  document.getElementById('clrMonthly').style.display = 'inline-block';
+  container.innerHTML = `<table class="report-summary">
+    <thead><tr><th>Employee</th><th>Manager</th>${codes.map(c => `<th>${c}</th>`).join('')}<th>Total</th></tr></thead>
+    <tbody>${report.map(r => {
+      const total = codes.reduce((sum, c) => sum + (r.summary[c] || 0), 0);
+      return `<tr><td>${r.name}</td><td>${r.manager || '\u2014'}</td>${codes.map(c => `<td>${r.summary[c] || 0}</td>`).join('')}<td><strong>${total}</strong></td></tr>`;
+    }).join('')}</tbody>
+  </table>`;
+}
+
+function populateReportEmployeeDropdown() {
+  const sel = document.getElementById('reportEmployee');
+  sel.innerHTML = '<option value="">\u2014 Select \u2014</option>' + employees.map(e => `<option value="${e.id}">${e.name} (${e.employeeId || e.id})</option>`).join('');
+}
+
+async function loadEmployeeReport() {
+  const empId = document.getElementById('reportEmployee').value;
+  const ym = document.getElementById('empReportMonth').value;
+  if (!empId || !ym) { alert('Select an employee and month'); return; }
+
+  const allAttendance = await api('/api/attendance/' + ym);
+  const empData = allAttendance[empId] || {};
+  const emp = employees.find(e => e.id === empId);
+  const container = document.getElementById('employeeReport');
+
+  const [year, month] = ym.split('-').map(Number);
+  const daysInMonth = new Date(year, month, 0).getDate();
+
+  const counts = {};
+  settings.attendanceCodes.forEach(c => counts[c.code] = 0);
+  const dayDetails = [];
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateStr = `${ym}-${String(d).padStart(2, '0')}`;
+    const code = empData[dateStr] || '';
+    if (code && counts[code] !== undefined) counts[code]++;
+    else if (code) counts[code] = (counts[code] || 0) + 1;
+    dayDetails.push({ date: dateStr, day: new Date(year, month - 1, d).toLocaleDateString('en-US', { weekday: 'short' }), code });
+  }
+
+  const absenceCodes = settings.attendanceCodes.filter(c => c.isAbsence).map(c => c.code);
+  const absentDays = dayDetails.filter(d => absenceCodes.includes(d.code));
+
+  document.getElementById('dlEmpReport').style.display = 'inline-block';
+  document.getElementById('clrEmpReport').style.display = 'inline-block';
+  container.innerHTML = `
+    <h3 style="margin:12px 0 8px;">${emp.name} \u2014 ${new Date(year, month-1).toLocaleDateString('en-US',{month:'long',year:'numeric'})}</h3>
+    <table><thead><tr><th>Code</th><th>Description</th><th>Days</th></tr></thead>
+    <tbody>${settings.attendanceCodes.map(c => `<tr><td><strong>${c.code}</strong></td><td>${c.label}</td><td>${counts[c.code] || 0}</td></tr>`).join('')}</tbody></table>
+    ${absentDays.length > 0 ? `<h4 style="margin:16px 0 8px;">Absence Details</h4>
+    <table><thead><tr><th>Date</th><th>Day</th><th>Type</th></tr></thead>
+    <tbody>${absentDays.map(d => `<tr><td>${d.date}</td><td>${d.day}</td><td>${d.code}</td></tr>`).join('')}</tbody></table>` : '<p style="margin-top:12px;color:#27ae60;">No absences this month.</p>'}
+  `;
+}
+
+async function loadAbsenceReport() {
+  const ym = document.getElementById('absenceMonth').value;
+  if (!ym) return;
+  const manager = document.getElementById('absenceMgrFilter').value;
+  const url = '/api/reports/absences/' + ym + (manager ? '?manager=' + encodeURIComponent(manager) : '');
+  const report = await api(url);
+  const container = document.getElementById('absenceReport');
+
+  if (report.length === 0) {
+    container.innerHTML = '<p style="color:#888; margin-top:12px;">No absences found for this month.</p>';
+    document.getElementById('dlAbsence').style.display = 'none';
+    document.getElementById('clrAbsence').style.display = 'none';
+    return;
+  }
+
+  document.getElementById('dlAbsence').style.display = 'inline-block';
+  document.getElementById('clrAbsence').style.display = 'inline-block';
+  container.innerHTML = `<table>
+    <thead><tr><th>Employee</th><th>Manager</th><th>Date</th><th>Code</th><th>Comment</th></tr></thead>
+    <tbody>${report.flatMap(r => r.absentDays.map(d =>
+      `<tr><td>${r.name}</td><td>${r.manager || '\u2014'}</td><td>${d.date}</td><td>${d.code}</td><td>${d.comment || '\u2014'}</td></tr>`
+    )).join('')}</tbody>
+  </table>`;
+}
+
+function clearReport(containerId, dlBtnId) {
+  document.getElementById(containerId).innerHTML = '';
+  const dl = document.getElementById(dlBtnId);
+  if (dl) dl.style.display = 'none';
+  const container = document.getElementById(containerId);
+  const card = container.closest('.card');
+  if (card) card.querySelectorAll('.btn-danger, .btn-success').forEach(b => b.style.display = 'none');
+}
+
+function populateReportManagerDropdowns() {
+  const mgrs = settings.managers || [];
+  const opts = '<option value="">All Managers</option>' + mgrs.map(m => `<option value="${m}">${m}</option>`).join('');
+  const el1 = document.getElementById('reportMgrFilter');
+  const el2 = document.getElementById('absenceMgrFilter');
+  if (el1) el1.innerHTML = opts;
+  if (el2) el2.innerHTML = opts;
+}
+
+// ===== ATTRITION =====
+function initAttritionYear() {
+  const sel = document.getElementById('attritionYear');
+  const currentYear = new Date().getFullYear();
+  let opts = '';
+  for (let y = currentYear; y >= currentYear - 5; y--) opts += `<option value="${y}">${y}</option>`;
+  sel.innerHTML = opts;
+}
+initAttritionYear();
+
+async function loadAttrition() {
+  const year = document.getElementById('attritionYear').value;
+  const data = await api('/api/attrition/' + year);
+
+  document.getElementById('attritionKPIs').innerHTML = `
+    <div style="background:#f8f9fa;padding:12px 20px;border-radius:6px;text-align:center;">
+      <div style="font-size:1.6rem;font-weight:700;color:#e74c3c;">${data.totalAttrition}</div>
+      <div style="font-size:0.75rem;color:#666;">Total Departures</div>
+    </div>
+    <div style="background:#f8f9fa;padding:12px 20px;border-radius:6px;text-align:center;">
+      <div style="font-size:1.6rem;font-weight:700;color:#2c3e50;">${(data.yearlyRate * 100).toFixed(1)}%</div>
+      <div style="font-size:0.75rem;color:#666;">Annual Attrition Rate</div>
+    </div>
+    <div style="background:#f8f9fa;padding:12px 20px;border-radius:6px;text-align:center;">
+      <div style="font-size:1.6rem;font-weight:700;color:#3498db;">${data.yearBeginCount}</div>
+      <div style="font-size:0.75rem;color:#666;">Year Start Count</div>
+    </div>
+    <div style="background:#f8f9fa;padding:12px 20px;border-radius:6px;text-align:center;">
+      <div style="font-size:1.6rem;font-weight:700;color:#27ae60;">${data.yearEndCount}</div>
+      <div style="font-size:0.75rem;color:#666;">Year End Count</div>
+    </div>
+  `;
+
+  document.getElementById('dlAttrition').style.display = 'inline-block';
+  document.getElementById('attritionSummary').innerHTML = `<table>
+    <thead><tr><th>Month</th><th>Attrition</th><th>Begin Count</th><th>End Count</th><th>Avg Count</th><th>Monthly Rate</th><th>YTD Attrition</th></tr></thead>
+    <tbody>${data.monthly.map(m => `<tr><td>${m.monthName}</td><td><strong>${m.monthAttrition}</strong></td><td>${m.beginCount}</td><td>${m.endCount}</td><td>${m.avgCount.toFixed(1)}</td><td>${(m.monthlyRate * 100).toFixed(1)}%</td><td>${m.ytdAttrition}</td></tr>`).join('')}</tbody>
+  </table>`;
+
+  if (data.departed.length > 0) {
+    document.getElementById('dlDeparted').style.display = 'inline-block';
+    document.getElementById('attritionDeparted').innerHTML = `<table>
+      <thead><tr><th>Emp ID</th><th>Name</th><th>DOJ</th><th>Resignation Date</th><th>Tenure (Yrs)</th><th>Reason</th></tr></thead>
+      <tbody>${data.departed.map(e => `<tr><td>${e.employeeId}</td><td>${e.name}</td><td>${e.doj}</td><td>${e.resignDate}</td><td>${e.tenureYears}</td><td>${e.reason || '\u2014'}</td></tr>`).join('')}</tbody>
+    </table>`;
+  } else {
+    document.getElementById('attritionDeparted').innerHTML = '<p style="color:#888;">No departures recorded for this year.</p>';
+    document.getElementById('dlDeparted').style.display = 'none';
+  }
+}
+
+// ===== RESIGNATION REASONS (Settings) =====
+function renderReasons() {
+  const container = document.getElementById('reasonsList');
+  const reasons = settings.resignationReasons || [];
+  container.innerHTML = '<div class="code-list">' + reasons.map((r, i) => `
+    <div class="code-chip" id="reason-chip-${i}">
+      <span class="chip-label" id="reason-label-${i}">${r}</span>
+      <input class="chip-input" id="reason-input-${i}" value="${r}" style="display:none;">
+      <span class="chip-action chip-edit" id="reason-edit-${i}" onclick="editSimpleChip('reason', ${i})" title="Edit">\u270f\ufe0f</span>
+      <span class="chip-action chip-save" id="reason-save-${i}" onclick="saveReasonChip(${i})" style="display:none;" title="Save">\u2714\ufe0f</span>
+      <span class="chip-action chip-cancel" id="reason-cancel-${i}" onclick="cancelChip('reason', ${i})" style="display:none;" title="Cancel">Cancel</span>
+      <span class="chip-action chip-delete" id="reason-del-${i}" onclick="removeReason(${i})" title="Delete">\u2716</span>
+    </div>
+  `).join('') + '</div>';
+}
+
+function addReason() {
+  const val = document.getElementById('newReasonValue').value.trim();
+  if (!val) return;
+  if (!settings.resignationReasons) settings.resignationReasons = [];
+  if (settings.resignationReasons.length >= 15) { showMsg('settingsMsg', 'Maximum 15 reasons allowed', 'error'); return; }
+  if (settings.resignationReasons.some(r => r.toLowerCase() === val.toLowerCase())) { showMsg('settingsMsg', 'Reason already exists', 'error'); return; }
+  settings.resignationReasons.push(val);
+  document.getElementById('newReasonValue').value = '';
+  api('/api/settings', 'PUT', settings);
+  renderReasons();
+}
+
+function removeReason(idx) {
+  const reason = settings.resignationReasons[idx];
+  const confirmed = confirm(`You are about to remove the resignation reason "${reason}".\n\nWarning: Any employees currently assigned this reason will retain it in their records, but it will no longer be available as a selectable option.\n\nProceed only if you are absolutely sure.`);
+  if (!confirmed) return;
+  settings.resignationReasons.splice(idx, 1);
+  api('/api/settings', 'PUT', settings);
+  renderReasons();
+}
+
+async function renameReason(idx, newReason) {
+  newReason = newReason.trim();
+  const oldReason = settings.resignationReasons[idx];
+  if (!newReason || newReason === oldReason) { renderReasons(); return; }
+  if (settings.resignationReasons.some((r, i) => i !== idx && r.toLowerCase() === newReason.toLowerCase())) {
+    showMsg('settingsMsg', 'Reason already exists', 'error'); renderReasons(); return;
+  }
+  const confirmed = confirm(`You are about to rename the resignation reason "${oldReason}" to "${newReason}".\n\nThis will update all employee records currently assigned the reason "${oldReason}".\n\nProceed only if you are absolutely sure.`);
+  if (!confirmed) { renderReasons(); return; }
+  await api('/api/settings/rename-reason', 'PUT', { oldReason, newReason });
+  settings.resignationReasons[idx] = newReason;
+  showMsg('settingsMsg', `Reason renamed: ${oldReason} \u2192 ${newReason}`, 'success');
+  await loadEmployees();
+  renderReasons();
+}
+
+async function saveReasonChip(idx) {
+  const newReason = document.getElementById(`reason-input-${idx}`).value.trim();
+  await renameReason(idx, newReason);
+}
+
+// ===== MANAGERS (Settings) =====
+function renderManagers() {
+  const container = document.getElementById('managersList');
+  const mgrs = settings.managers || [];
+  container.innerHTML = '<div class="code-list">' + mgrs.map((m, i) => {
+    const escaped = m.replace(/"/g, '&quot;');
+    return `
+    <div class="code-chip" id="manager-chip-${i}">
+      <span class="chip-label" id="manager-label-${i}">${m}</span>
+      <input class="chip-input wide" id="manager-input-${i}" value="${escaped}" style="display:none;">
+      <span class="chip-action chip-edit" id="manager-edit-${i}" onclick="editSimpleChip('manager', ${i})" title="Edit">\u270f\ufe0f</span>
+      <span class="chip-action chip-save" id="manager-save-${i}" onclick="saveManagerChip(${i})" style="display:none;" title="Save">\u2714\ufe0f</span>
+      <span class="chip-action chip-cancel" id="manager-cancel-${i}" onclick="cancelChip('manager', ${i})" style="display:none;" title="Cancel">Cancel</span>
+      <span class="chip-action chip-delete" id="manager-del-${i}" onclick="removeManager(${i})" title="Delete">\u2716</span>
+    </div>`;
+  }).join('') + '</div>';
+  document.getElementById('addManagerArea').style.display = mgrs.length >= 15 ? 'none' : 'flex';
+}
+
+function addManager() {
+  const val = document.getElementById('newManagerValue').value.trim();
+  if (!val) return;
+  if (!settings.managers) settings.managers = [];
+  if (settings.managers.length >= 15) { showMsg('settingsMsg', 'Maximum 15 managers allowed', 'error'); return; }
+  if (settings.managers.some(m => m.toLowerCase() === val.toLowerCase())) { showMsg('settingsMsg', 'Manager already exists', 'error'); return; }
+  settings.managers.push(val);
+  document.getElementById('newManagerValue').value = '';
+  api('/api/settings', 'PUT', settings);
+  renderManagers();
+}
+
+function removeManager(idx) {
+  const mgr = settings.managers[idx];
+  const confirmed = confirm(`You are about to remove the manager "${mgr}".\n\nWarning: Any employees currently assigned to this manager will retain the assignment in their records, but it will no longer be available as a selectable option.\n\nProceed only if you are absolutely sure.`);
+  if (!confirmed) return;
+  settings.managers.splice(idx, 1);
+  api('/api/settings', 'PUT', settings);
+  renderManagers();
+}
+
+async function renameManager(idx, newName) {
+  newName = newName.trim();
+  const oldName = settings.managers[idx];
+  if (!newName || newName === oldName) { renderManagers(); return; }
+  if (settings.managers.some((m, i) => i !== idx && m.toLowerCase() === newName.toLowerCase())) {
+    showMsg('settingsMsg', 'Manager already exists', 'error'); renderManagers(); return;
+  }
+  const confirmed = confirm(`You are about to rename the manager "${oldName}" to "${newName}".\n\nThis will update all employee records currently assigned to "${oldName}".\n\nProceed only if you are absolutely sure.`);
+  if (!confirmed) { renderManagers(); return; }
+  await api('/api/settings/rename-manager', 'PUT', { oldName, newName });
+  settings.managers[idx] = newName;
+  showMsg('settingsMsg', `Manager renamed: ${oldName} \u2192 ${newName}`, 'success');
+  await loadEmployees();
+  renderManagers();
+}
+
+async function saveManagerChip(idx) {
+  const newName = document.getElementById(`manager-input-${idx}`).value.trim();
+  await renameManager(idx, newName);
+}
+
+// ===== MANAGER ALERTS =====
+async function computeAlertBadge() {
+  const now = new Date();
+  const ym = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+  const data = await api('/api/attendance/' + ym);
+  const today = now.toISOString().slice(0, 10);
+  const [year, month] = ym.split('-').map(Number);
+
+  let totalMissing = 0;
+  employees.forEach(emp => {
+    if (emp.status === 'Resigned' && emp.resignDate && emp.resignDate < ym + '-01') return;
+    if (!emp.doj || emp.doj > today) return;
+    const empData = data[emp.id] || {};
+    const startDay = (emp.doj && emp.doj.slice(0, 7) === ym) ? parseInt(emp.doj.slice(8, 10)) : 1;
+    const endDay = now.getDate() - 1;
+    if (endDay < 1) return;
+    const resignDay = (emp.status === 'Resigned' && emp.resignDate && emp.resignDate.slice(0, 7) === ym) ? parseInt(emp.resignDate.slice(8, 10)) : null;
+    const lastDay = resignDay ? Math.min(endDay, resignDay) : endDay;
+    for (let d = startDay; d <= lastDay; d++) {
+      const dateStr = `${ym}-${String(d).padStart(2, '0')}`;
+      if (!empData[dateStr]) totalMissing++;
+    }
+  });
+
+  const badge = document.getElementById('alertBadge');
+  if (totalMissing > 0) {
+    badge.textContent = totalMissing > 99 ? '99+' : totalMissing;
+    badge.style.display = 'flex';
+  } else {
+    badge.style.display = 'none';
+  }
+}
+
+function showAlerts() {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelector('[data-tab="alerts"]').classList.add('active');
+  document.getElementById('sec-alerts').classList.add('active');
+  loadAlerts();
+}
+
+async function loadAlerts() {
+  const ym = document.getElementById('alertMonth').value;
+  if (!ym) return;
+  const data = await api('/api/attendance/' + ym);
+  const today = new Date().toISOString().slice(0, 10);
+  const [year, month] = ym.split('-').map(Number);
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const maxDate = (ym === today.slice(0, 7)) ? today : `${ym}-${String(daysInMonth).padStart(2, '0')}`;
+
+  const managerAlerts = {};
+  employees.forEach(emp => {
+    if (emp.status === 'Resigned' && emp.resignDate && emp.resignDate < ym + '-01') return;
+    if (!emp.doj || emp.doj > maxDate) return;
+    const empData = data[emp.id] || {};
+    const startDay = (emp.doj && emp.doj.slice(0, 7) === ym) ? parseInt(emp.doj.slice(8, 10)) : 1;
+    const endDayNum = parseInt(maxDate.slice(8, 10)) - 1;
+    if (endDayNum < 1) return;
+    const resignDay = (emp.status === 'Resigned' && emp.resignDate && emp.resignDate.slice(0, 7) === ym) ? parseInt(emp.resignDate.slice(8, 10)) : null;
+    const lastDay = resignDay ? Math.min(endDayNum, resignDay) : endDayNum;
+    const missingDates = [];
+    for (let d = startDay; d <= lastDay; d++) {
+      const dateStr = `${ym}-${String(d).padStart(2, '0')}`;
+      if (!empData[dateStr]) missingDates.push(d);
+    }
+    if (missingDates.length > 0) {
+      const mgr = emp.manager || 'Unassigned';
+      if (!managerAlerts[mgr]) managerAlerts[mgr] = [];
+      managerAlerts[mgr].push({ name: emp.name, employeeId: emp.employeeId, missingCount: missingDates.length, missingDates });
+    }
+  });
+
+  const container = document.getElementById('alertsContainer');
+  const managers = Object.keys(managerAlerts).sort();
+  const otherByManager = await checkOtherMonthAlertsByManager(year, month);
+  const allManagers = [...new Set([...managers, ...Object.keys(otherByManager)])].sort();
+
+  if (allManagers.length === 0) {
+    container.innerHTML = '<p style="color:#27ae60;font-size:0.9rem;">\u2705 All attendance entries are up to date. No pending items.</p>';
+    return;
+  }
+
+  const monthLabel = new Date(year, month - 1).toLocaleString('en-US', { month: 'long', year: 'numeric' });
+  const html = allManagers.map(mgr => {
+    const emps = managerAlerts[mgr] || [];
+    const otherMonths = otherByManager[mgr] || [];
+    if (emps.length === 0 && otherMonths.length === 0) return '';
+    const listHtml = emps.length > 0 ? `<ul style="margin-top:8px;padding-left:18px;font-size:0.85rem;line-height:1.8;">
+        ${emps.map(e => `<li>${e.name} (${e.employeeId}) \u2014 attendance not entered for <strong>${e.missingCount} day${e.missingCount > 1 ? 's' : ''}</strong> in ${monthLabel}. Please update their attendance.</li>`).join('')}
+      </ul>` : '';
+    const pendingWord = emps.length > 0 ? 'Also pending' : 'Pending';
+    const priorHtml = otherMonths.length > 0 ? `<div style="margin-top:10px;padding:6px 10px;background:#f8d7da;border-radius:4px;font-size:0.8rem;color:#721c24;">
+        \u26a0\ufe0f ${pendingWord}: ${otherMonths.map(p => `<strong>${p.count} alert${p.count > 1 ? 's' : ''} in ${p.monthName}</strong>`).join(', ')}. Select those months above to review.
+      </div>` : '';
+    return `<div class="alert-card"><strong>${mgr}</strong>${listHtml}${priorHtml}</div>`;
+  }).filter(Boolean).join('');
+
+  container.innerHTML = html;
+}
+
+async function checkOtherMonthAlertsByManager(currentYear, selectedMonth) {
+  const result = {};
+  const now = new Date();
+  const todayYM = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+  for (let m = 1; m <= 12; m++) {
+    if (m === selectedMonth) continue;
+    const ym = `${currentYear}-${String(m).padStart(2, '0')}`;
+    if (ym > todayYM) break;
+    const data = await api('/api/attendance/' + ym);
+    const daysInMonth = new Date(currentYear, m, 0).getDate();
+    const monthName = new Date(currentYear, m - 1).toLocaleString('en-US', { month: 'long' });
+    const maxDay = (ym === todayYM) ? now.getDate() - 1 : daysInMonth;
+    if (maxDay < 1) continue;
+    employees.forEach(emp => {
+      if (emp.status === 'Resigned' && emp.resignDate && emp.resignDate < ym + '-01') return;
+      const lastDate = `${ym}-${String(maxDay).padStart(2, '0')}`;
+      if (!emp.doj || emp.doj > lastDate) return;
+      const empData = data[emp.id] || {};
+      const startDay = (emp.doj && emp.doj.slice(0, 7) === ym) ? parseInt(emp.doj.slice(8, 10)) : 1;
+      const resignDay = (emp.status === 'Resigned' && emp.resignDate && emp.resignDate.slice(0, 7) === ym) ? parseInt(emp.resignDate.slice(8, 10)) : null;
+      const lastDay = resignDay ? Math.min(maxDay, resignDay) : maxDay;
+      let missing = 0;
+      for (let d = startDay; d <= lastDay; d++) {
+        const dateStr = `${ym}-${String(d).padStart(2, '0')}`;
+        if (!empData[dateStr]) missing++;
+      }
+      if (missing > 0) {
+        const mgr = emp.manager || 'Unassigned';
+        if (!result[mgr]) result[mgr] = {};
+        if (!result[mgr][monthName]) result[mgr][monthName] = 0;
+        result[mgr][monthName] += missing;
+      }
+    });
+  }
+  const final = {};
+  for (const mgr of Object.keys(result)) {
+    final[mgr] = Object.entries(result[mgr]).map(([monthName, count]) => ({ monthName, count }));
+  }
+  return final;
+}
+
+</script>
+</body>
+</html>

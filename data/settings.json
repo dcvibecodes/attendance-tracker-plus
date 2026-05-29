@@ -1,0 +1,65 @@
+{
+  "attendanceCodes": [
+    {
+      "code": "P",
+      "label": "Present",
+      "isAbsence": false
+    },
+    {
+      "code": "WO",
+      "label": "Week Off",
+      "isAbsence": false
+    },
+    {
+      "code": "PTO",
+      "label": "Paid Time Off",
+      "isAbsence": false
+    },
+    {
+      "code": "UPTO",
+      "label": "Unpaid Time Off",
+      "isAbsence": true
+    },
+    {
+      "code": "ALOP",
+      "label": "Absent / Leave Without Pay",
+      "isAbsence": true
+    },
+    {
+      "code": "NCNS",
+      "label": "No Call No Show",
+      "isAbsence": true
+    },
+    {
+      "code": "Holiday",
+      "label": "Holiday",
+      "isAbsence": false
+    },
+    {
+      "code": "NA",
+      "label": "Not Applicable",
+      "isAbsence": false
+    }
+  ],
+  "customColumns": [],
+  "resignedDefaultCode": "NA",
+  "employeeStatuses": [
+    "Production",
+    "Training",
+    "Maternity",
+    "Intern"
+  ],
+  "resignationReasons": [
+    "Personal",
+    "Health",
+    "Marriage",
+    "Performance",
+    "Behavioral",
+    "BGV",
+    "Other"
+  ],
+  "managers": [
+    "Amit Verma",
+    "Deepa Menon"
+  ]
+}
